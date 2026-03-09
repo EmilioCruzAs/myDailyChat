@@ -1,0 +1,71 @@
+
+
+generator client {
+  provider = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  status       String
+
+  groups   GroupMember[]
+  groupsOwner    Group[]
+  messages Message[]
+
+  @@index([email])
+  @@index([username])
+}
+
+model GroupMember {
+  id      String @id @default(uuid())
+  userId  String
+  groupId String
+
+  user  User  @relation(fields: [userId], references: [id])
+  group Group @relation(fields: [groupId], references: [id])
+
+  @@unique([userId, groupId])
+}
+
+model Group {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  ownerId String
+  owner   User @relation(fields: [ownerId], references: [id])
+
+  members  GroupMember[]
+  messages Message[]
+
+  @@index([name])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  userId  String
+  user    User @relation(fields: [userId], references: [id])
+
+  groupId String
+  group   Group @relation(fields: [groupId], references: [id])
+
+  @@index([groupId])
+  @@index([userId])
+  @@index([groupId, createdAt])
+}
